@@ -8,7 +8,7 @@ main{max-width:1000px;margin:auto;padding:14px}#map{height:55vh;min-height:330px
 .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1}button{border:0;border-radius:10px;padding:12px 14px;font-weight:700;cursor:pointer;background:#1677e8;color:white}button.secondary{background:#e8eef6;color:#20344d}button.stop{background:#b42318;color:white}button:disabled{opacity:.4;cursor:not-allowed}input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;margin:5px 0 12px}label{font-size:13px;font-weight:650;color:#46566b}.muted{color:#64748b;font-size:13px}.status{font-weight:700;margin:10px 0}.warn{background:#fff7e6;border:1px solid #f3d28b;padding:10px;border-radius:10px;font-size:13px}.linkbox{word-break:break-all;background:#f1f5f9;padding:10px;border-radius:8px;font-size:13px}
 @media(min-width:750px){.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}.layout #map{height:70vh}}
 </style></head>
-<body><header><strong>Journey Controller</strong><small>Thane → Bandra Terminus · simulated location session</small></header>
+<body><header><strong>Journey Controller</strong><small>Kabra Galaxy Star 2, Thane → Bandra Terminus · simulated location session</small></header>
 <main>
 <div class="warn">This is a location simulation for demonstration. It does not read or transmit your phone's actual GPS position.</div>
 <div class="layout"><section><div id="map"></div></section><section>
@@ -30,11 +30,20 @@ main{max-width:1000px;margin:auto;padding:14px}#map{height:55vh;min-height:330px
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
 <script>
 const START=[19.2183,72.9781], END=[19.062644,72.841089], TOTAL=4440;
-/* const START=[23.025213,72.601441], END=[23.0626,72.8411], TOTAL=2700; */
+// Approximate route anchors based on the final Google Maps two-wheeler directions PDF.
+// Order: Kapurbawdi/Ghodbunder Rd → Chembur West → CST Road → Gandhi Nagar → Bandra Railway Rd.
+const ROUTE_WAYPOINTS=[
+  START,
+  [19.215158,72.976570], // Kapurbawdi Flyover
+  [19.054820,72.897970], // Chembur West area
+  [19.071700,72.857600], // CST Road, Santacruz East
+  [19.058040,72.847258], // Gandhi Nagar
+  END
+];
 const map=L.map('map').setView([19.14,72.91],11);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
 L.marker(START).addTo(map).bindPopup('Start · Kabra Galaxy Star 2');L.marker(END).addTo(map).bindPopup('Destination · Bandra Terminus');
-let routeCoords=[START,END], line=L.polyline(routeCoords,{color:'#1687f8',weight:5,opacity:.85}).addTo(map);
+let routeCoords=[START,END], line=L.polyline(routeCoords,{color:'#e53935',weight:5,opacity:.9}).addTo(map);
 const marker=L.marker(START,{icon:L.divIcon({className:'',html:'<div style="width:22px;height:22px;background:#1677e8;border:4px solid white;border-radius:50%;box-shadow:0 1px 12px #1677e8aa"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);
 map.fitBounds(L.latLngBounds(START,END).pad(.15));
 let sb=null, channel=null, timer=null, state={status:'stopped',elapsed:0,updated_at:new Date().toISOString(),session_id:'thane-bandra-demo'};
@@ -42,7 +51,17 @@ const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));let h=Math.floor(s/3600),m=Math.floor(s%3600/60),v=s%60;return h?`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(v).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(v).padStart(2,'0')}`};
 function pointAt(p){let total=0,lens=[];for(let i=1;i<routeCoords.length;i++){let a=L.latLng(routeCoords[i-1]),b=L.latLng(routeCoords[i]);let d=a.distanceTo(b);lens.push(d);total+=d}let target=total*p,acc=0;for(let i=0;i<lens.length;i++){if(acc+lens[i]>=target){let t=(target-acc)/lens[i],a=routeCoords[i],b=routeCoords[i+1];return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}acc+=lens[i]}return END}
 function render(){let p=Math.min(1,state.elapsed/TOTAL);marker.setLatLng(pointAt(p));$('seek').value=Math.floor(state.elapsed);$('clock').textContent=fmt(state.elapsed)+' elapsed · '+fmt(TOTAL-state.elapsed)+' remaining';$('status').textContent=state.status.toUpperCase()+' · '+fmt(state.elapsed)}
-async function loadRoute(){try{let url=`https://router.project-osrm.org/route/v1/driving/${START[1]},${START[0]};${END[1]},${END[0]}?overview=full&geometries=geojson`;let r=await fetch(url);let j=await r.json();if(j.routes?.[0]){routeCoords=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);line.setLatLngs(routeCoords);map.fitBounds(line.getBounds().pad(.12));render()}}catch(e){console.warn('OSRM route unavailable; using straight-line fallback',e)}}
+async function loadRoute(){
+ try{
+  const stops=ROUTE_WAYPOINTS.map(([lat,lon])=>`${lon},${lat}`).join(';');
+  const url=`https://router.project-osrm.org/route/v1/driving/${stops}?overview=full&geometries=geojson&steps=false`;
+  const r=await fetch(url); const j=await r.json();
+  if(j.code==='Ok' && j.routes?.[0]){
+   routeCoords=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+   line.setLatLngs(routeCoords); map.fitBounds(line.getBounds().pad(.12)); render();
+  } else { console.warn('Waypoint route unavailable; retaining fallback route',j); }
+ }catch(e){console.warn('OSRM waypoint route unavailable; retaining fallback route',e)}
+}
 async function publish(){if(!sb)return;state.updated_at=new Date().toISOString();let {error}=await sb.from('journey_sessions').upsert({session_id:state.session_id,status:state.status,elapsed:state.elapsed,updated_at:state.updated_at},{onConflict:'session_id'});if(error)alert('Supabase: '+error.message);render()}
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
 function runTimer(){stopTimer();timer=setInterval(()=>{if(state.status!=='moving')return;state.elapsed=Math.min(TOTAL,state.elapsed+1);if(state.elapsed>=TOTAL){state.status='stopped';stopTimer()}publish()},1000)}
