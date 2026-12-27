@@ -5,7 +5,7 @@
 <body><div id="map"></div><div class="banner"><strong>Shared location</strong><small>Location marker updates automatically</small><div class="sim"></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
 <script>
-const START=[19.2183,72.9781],END=[19.0544,72.8402],TOTAL=4440;
+const START=[19.2183,72.9781], END=[19.062644,72.841089], TOTAL=4440;
 /*const START=[23.025213,72.601441],END=[23.175160,72.628450],TOTAL=2700; */
 const params=new URLSearchParams(location.search),sessionId=params.get('session');
 const map=L.map('map').setView([19.14,72.91],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
