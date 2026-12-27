@@ -83,14 +83,34 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
 }).addTo(map);
 
 // Moving marker.
-const marker=L.marker(START,{
+
+const marker = L.marker(START,{
  icon:L.divIcon({
   className:'',
-  html:'<div style="width:24px;height:24px;background:#1677e8;border:4px solid white;border-radius:50%;box-shadow:0 1px 13px #1677e8aa"></div>',
-  iconSize:[24,24],
-  iconAnchor:[12,12]
+  html:`
+   <div id="moving-arrow" style="
+    width:32px;
+    height:32px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));
+   ">
+    <svg width="30" height="30" viewBox="0 0 30 30"
+         style="overflow:visible">
+     <path d="M15 2 L26 25 L15 20 L4 25 Z"
+       fill="#1677e8"
+       stroke="white"
+       stroke-width="2"
+       stroke-linejoin="round"/>
+    </svg>
+   </div>
+  `,
+  iconSize:[32,32],
+  iconAnchor:[16,16]
  })
 }).addTo(map);
+
 
 let coords=[START,END];
 
@@ -193,14 +213,30 @@ function apply(row){
 }
 
 // Continuously animate marker between Supabase updates.
+
 function animate(){
  const elapsed=currentElapsed();
  const progress=Math.min(1,elapsed/TOTAL);
+ const position=at(progress);
 
- marker.setLatLng(at(progress));
+ const next=at(Math.min(1,progress+0.001));
+
+ const angle=Math.atan2(
+  next[1]-position[1],
+  next[0]-position[0]
+ )*180/Math.PI;
+
+ marker.setLatLng(position);
+
+ const arrow=marker.getElement()?.querySelector('svg');
+
+ if(arrow){
+  arrow.style.transform=`rotate(${90-angle}deg)`;
+ }
 
  requestAnimationFrame(animate);
 }
+
 
 // Connect to Supabase and start synchronization.
 (async()=>{
