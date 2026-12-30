@@ -29,17 +29,10 @@ main{max-width:1000px;margin:auto;padding:14px}#map{height:55vh;min-height:330px
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
 <script>
-const START=[19.2468272,72.9837123], END=[19.062644,72.841089], TOTAL=4440;
+const START=[23.025213,72.601441], END=[23.0626,72.8411], TOTAL=2700;
 // Approximate route anchors based on the final Google Maps two-wheeler directions PDF.
 // Order: Kapurbawdi/Ghodbunder Rd → Chembur West → CST Road → Gandhi Nagar → Bandra Railway Rd.
-const ROUTE_WAYPOINTS=[
-  START,
-  [19.215158,72.976570], // Kapurbawdi Flyover
-  [19.054820,72.897970], // Chembur West area
-  [19.071700,72.857600], // CST Road, Santacruz East
-  [19.058040,72.847258], // Gandhi Nagar
-  END
-];
+
 const map=L.map('map').setView([19.14,72.91],11);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
 L.marker(START).addTo(map).bindPopup('Start · Kabra Galaxy Star 2');L.marker(END).addTo(map).bindPopup('Destination · Bandra Terminus');
