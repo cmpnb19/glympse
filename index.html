@@ -39,7 +39,7 @@ L.marker(START).addTo(map).bindPopup('Start · Kabra Galaxy Star 2');L.marker(EN
 let routeCoords=[START,END], line=L.polyline(routeCoords,{color:'#e53935',weight:5,opacity:.9}).addTo(map);
 const marker=L.marker(START,{icon:L.divIcon({className:'',html:'<div style="width:22px;height:22px;background:#1677e8;border:4px solid white;border-radius:50%;box-shadow:0 1px 12px #1677e8aa"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);
 map.fitBounds(L.latLngBounds(START,END).pad(.15));
-let sb=null, channel=null, timer=null, state={status:'stopped',elapsed:0,updated_at:new Date().toISOString(),session_id:'thane-bandra-demo'};
+let sb=null, channel=null, timer=null, state={status:'stopped',elapsed:0,updated_at:new Date().toISOString(),session_id:'gfds'};
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));let h=Math.floor(s/3600),m=Math.floor(s%3600/60),v=s%60;return h?`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(v).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(v).padStart(2,'0')}`};
 function pointAt(p){let total=0,lens=[];for(let i=1;i<routeCoords.length;i++){let a=L.latLng(routeCoords[i-1]),b=L.latLng(routeCoords[i]);let d=a.distanceTo(b);lens.push(d);total+=d}let target=total*p,acc=0;for(let i=0;i<lens.length;i++){if(acc+lens[i]>=target){let t=(target-acc)/lens[i],a=routeCoords[i],b=routeCoords[i+1];return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}acc+=lens[i]}return END}
